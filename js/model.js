@@ -165,3 +165,65 @@ function resumir(dados, agenda, conciliacao) {
   };
 }
 
+
+
+
+
+
+function analisarCanal(ficha, canal) {
+  const custo = soma(ficha, item => item.valor) + canal.embalagem;
+
+  const taxas = canal.percentuais.map(taxa => ({
+    nome: taxa.nome,
+    valor: canal.preco * taxa.valor / 100
+  }));
+
+  const taxaFixa = soma(canal.fixas, taxa => taxa.valor) / canal.itens;
+  const sobra = canal.preco - soma(taxas, taxa => taxa.valor) - taxaFixa - custo;
+
+  return {
+    ...canal,
+    custo: custo,
+    taxas: taxas,
+    taxaFixa: taxaFixa,
+    sobra: sobra,
+    margem: sobra / canal.preco * 100
+  };
+}
+
+function calcularMes(dados) {
+  const canais = dados.canais.map(canal => analisarCanal(dados.ficha, canal));
+  const contribuicao = soma(canais, canal => canal.sobra * canal.volume);
+  const custosFixos = soma(dados.fixos, custo => custo.valor);
+  const resultado = contribuicao - custosFixos;
+  const alertas = [];
+
+  for (const canal of canais) {
+    if (canal.sobra < 0) {
+      alertas.push(`${canal.nome}: cada venda dá prejuízo.`);
+    } else if (canal.margem < dados.margemMinima) {
+      const margem = canal.margem.toFixed(1).replace(".", ",");
+      alertas.push(`${canal.nome}: margem de ${margem}%, abaixo do mínimo de ${dados.margemMinima}%.`);
+    }
+  }
+
+  if (resultado < dados.proLabore) {
+    alertas.push(`Resultado do mês está ${brl(dados.proLabore - resultado)} abaixo do pró-labore.`);
+  }
+
+  return {
+    canais: canais,
+    contribuicao: contribuicao,
+    custosFixos: custosFixos,
+    resultado: resultado,
+    proLabore: dados.proLabore,
+    alertas: alertas
+  };
+}
+
+function precoNecessario(ficha, canal, alvo) {
+  const analise = analisarCanal(ficha, canal);
+  const percentualTotal = soma(canal.percentuais, taxa => taxa.valor) / 100;
+  return (alvo + analise.taxaFixa + analise.custo) / (1 - percentualTotal);
+}
+
