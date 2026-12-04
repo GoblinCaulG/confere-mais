@@ -54,6 +54,87 @@ function somarDiasUteis(dia, quantidade, feriados) {
   return dia;
 } 
 
+
+function ehNumero(texto) {
+  return texto !== "" && !isNaN(texto);
+}
+
+const REGRAS = {
+  data: dataValida,
+  vigencia_inicio: dataValida,
+  vigencia_fim: texto => texto === "" || dataValida(texto),
+  modalidade: texto => ["DEBITO", "CREDITO", "CREDITO_PARCELADO"].includes(texto),
+  tipo_prazo: texto => ["DIAS_UTEIS", "DIAS_CORRIDOS"].includes(texto),
+  valor_bruto: texto => ehNumero(texto) && Number(texto) > 0,
+  valor: ehNumero,
+  taxa_percentual: ehNumero,
+  parcelas: texto => /^[1-9]\d*$/.test(texto),
+  prazo: texto => /^\d+$/.test(texto),
+  historico: texto => texto !== ""
+};
+
+function lerCsv(nomeArquivo, texto, erros) {
+  const linhas = texto.split(/\r?\n/).filter(linha => linha.trim() !== "");
+  const cabecalho = linhas[0].split(",");
+  const validas = [];
+
+  for (let i = 1; i < linhas.length; i++) {
+    const valores = linhas[i].split(",");
+    const registro = {};
+
+    cabecalho.forEach((coluna, j) => {
+      registro[coluna.trim()] = (valores[j] || "").trim();
+    });
+
+    const colunaErrada = Object.keys(registro).find(coluna =>
+      REGRAS[coluna] && !REGRAS[coluna](registro[coluna])
+    );
+
+    if (colunaErrada) {
+      erros.push(`${nomeArquivo}, linha ${i + 1}: ${colunaErrada} inválido ("${registro[colunaErrada]}")`);
+    } else {
+      validas.push(registro);
+    }
+  }
+
+  return validas;
+}
+
+function tipoLancamento(historico) {
+  if (historico === "PAGFACIL REPASSE") return "Repasse";
+  if (historico === "PAGFACIL ALUGUEL POS") return "Tarifa";
+  return "Não é da maquininha";
+}
+
+function lerArquivos(textos, erros) {
+  const vendas = lerCsv("vendas.csv", textos["vendas.csv"], erros).map(r => ({
+    data: r.data,
+    modalidade: r.modalidade,
+    bruto: centavos(r.valor_bruto),
+    parcelas: Number(r.parcelas)
+  }));
+
+  const extrato = lerCsv("extrato.csv", textos["extrato.csv"], erros).map(r => ({
+    data: r.data,
+    historico: r.historico,
+    valor: centavos(r.valor),
+    tipo: tipoLancamento(r.historico)
+  }));
+
+  const taxas = lerCsv("taxas.csv", textos["taxas.csv"], erros).map(r => ({
+    modalidade: r.modalidade,
+    percentual: Number(r.taxa_percentual),
+    prazo: Number(r.prazo),
+    tipoPrazo: r.tipo_prazo,
+    inicio: r.vigencia_inicio,
+    fim: r.vigencia_fim
+  }));
+
+  const feriados = lerCsv("feriados.csv", textos["feriados.csv"], erros).map(r => r.data);
+
+  return { vendas, extrato, taxas, feriados };
+}
+
 function buscarTaxa(taxas, venda) {
   return taxas.find(taxa =>
     taxa.modalidade === venda.modalidade &&
