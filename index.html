@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Confere+</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header>
+    <h1>Confere+</h1>
+    <button id="aba-conciliacao" class="aba ativa">Conferir cartão</button>
+    <button id="aba-calculadora" class="aba">Preço por canal</button>
+  </header>
+
+  <main id="tela-conciliacao">
+    <section>
+      <h2>Arquivos</h2>
+      <p>Selecione os 4 arquivos juntos: vendas, extrato, taxas e feriados.</p>
+      <input type="file" id="arquivos" accept=".csv" multiple>
+      <p id="arquivos-status"></p>
+      <label>Data da conferência: <input type="date" id="data-hoje" value="2026-10-13"></label>
+      <button id="botao-conferir">Conferir</button>
+      <div id="erros"></div>
+    </section>
+
+    <section>
+      <h2>Resumo</h2>
+      <div id="resumo" class="cartoes"></div>
+    </section>
+
+    <section>
+      <h2>Conferência por data</h2>
+      <div id="conciliacao"></div>
+    </section>
+
+    <section>
+      <h2>Agenda de recebíveis</h2>
+      <div id="agenda"></div>
+    </section>
+
+    <section>
+      <h2>Extrato</h2>
+      <div id="extrato"></div>
+    </section>
+  </main>
+
+  <main id="tela-calculadora" class="escondido">
+    <section>
+      <h2>Produto</h2>
+      <label>Nome: <input value="X-Burguer"></label>
+      <p>Ficha técnica (item = custo):</p>
+      <textarea id="ficha" rows="5">Pão = 1,20
+Hambúrguer 150 g = 4,80
+Queijo = 1,10
+Alface e tomate = 0,60
+Molho = 0,40</textarea>
+    </section>
+
+    <section>
+      <h2>Canais de venda</h2>
+      <div id="canais"></div>
+      <button id="botao-novo-canal">+ Adicionar canal</button>
+    </section>
+
+    <section>
+      <h2>Custos do mês</h2>
+      <p>Custos fixos (nome = valor):</p>
+      <textarea id="custos-fixos" rows="3">Aluguel = 2800,00
+Energia e gás = 1400,00
+Funcionário = 3200,00</textarea>
+      <label>Pró-labore desejado (R$): <input id="pro-labore" value="4000,00"></label>
+      <label>Margem mínima (%): <input id="margem-minima" value="20"></label>
+    </section>
+
+    <section>
+      <h2>Resultado</h2>
+      <div id="alertas"></div>
+      <div id="resultado"></div>
+      <div id="raio-x"></div>
+    </section>
+
+    <section>
+      <h2>Simulação</h2>
+      <p>Guarde o cenário original, mude preço, volume ou taxas e compare.</p>
+      <button id="botao-guardar">Guardar cenário original</button>
+      <button id="botao-voltar">Voltar ao original</button>
+      <div id="comparacao"></div>
+    </section>
+
+    <section>
+      <h2>Preço necessário</h2>
+      <label>Canal: <select id="preco-canal"></select></label>
+      <label>Quero que sobre por venda (R$): <input id="preco-alvo" value="11,73"></label>
+      <p id="preco-resultado"></p>
+    </section>
+  </main>
+
+  <script src="js/model.js"></script>
+  <script src="js/view.js"></script>
+  <script src="js/controller.js"></script>
+</body>
+</html>
