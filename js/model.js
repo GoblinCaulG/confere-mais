@@ -52,4 +52,61 @@ function somarDiasUteis(dia, quantidade, feriados) {
     }
   }
   return dia;
+} 
+
+function buscarTaxa(taxas, venda) {
+  return taxas.find(taxa =>
+    taxa.modalidade === venda.modalidade &&
+    taxa.inicio <= venda.data &&
+    (taxa.fim === "" || venda.data <= taxa.fim)
+  );
 }
+
+function calcularTaxa(bruto, percentual) {
+  const pontos = Math.round(percentual * 100);
+  return Math.floor((bruto * pontos + 5000) / 10000);
+}
+
+function dataDoRepasse(venda, taxa, parcela, feriados) {
+  const dias = taxa.prazo * parcela;
+
+  if (taxa.tipoPrazo === "DIAS_UTEIS") {
+    return somarDiasUteis(venda.data, dias, feriados);
+  }
+
+  return proximoDiaUtil(somarDias(venda.data, dias), feriados);
+}
+
+function gerarAgenda(dados) {
+  const agenda = [];
+
+  for (const venda of dados.vendas) {
+    const taxa = buscarTaxa(dados.taxas, venda);
+    if (!taxa) {
+      throw new Error(`Não há taxa para ${venda.modalidade} em ${venda.data}`);
+    }
+
+    const valorParcela = Math.floor(venda.bruto / venda.parcelas);
+    const sobra = venda.bruto - valorParcela * venda.parcelas;
+
+    for (let n = 1; n <= venda.parcelas; n++) {
+      const bruto = n === 1 ? valorParcela + sobra : valorParcela;
+      const valorTaxa = calcularTaxa(bruto, taxa.percentual);
+
+      agenda.push({
+        venda: venda.data,
+        modalidade: venda.modalidade,
+        parcela: `${n}/${venda.parcelas}`,
+        cai: dataDoRepasse(venda, taxa, n, dados.feriados),
+        bruto: bruto,
+        percentual: taxa.percentual,
+        taxa: valorTaxa,
+        liquido: bruto - valorTaxa
+      });
+    }
+  }
+
+  return agenda;
+}
+
+
