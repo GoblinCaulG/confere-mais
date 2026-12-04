@@ -110,3 +110,58 @@ function gerarAgenda(dados) {
 }
 
 
+
+const TOLERANCIA = 5;
+
+function conciliar(agenda, extrato, hoje) {
+  const porData = {};
+
+  function linhaDaData(data) {
+    if (!porData[data]) {
+      porData[data] = { data: data, previsto: 0, recebido: 0 };
+    }
+    return porData[data];
+  }
+
+  for (const recebivel of agenda) {
+    linhaDaData(recebivel.cai).previsto += recebivel.liquido;
+  }
+
+  for (const lancamento of extrato) {
+    if (lancamento.tipo === "Repasse") {
+      linhaDaData(lancamento.data).recebido += lancamento.valor;
+    }
+  }
+
+  const linhas = Object.values(porData).sort((a, b) => a.data.localeCompare(b.data));
+
+  for (const linha of linhas) {
+    linha.diferenca = linha.recebido - linha.previsto;
+
+    if (linha.recebido === 0) {
+      linha.status = linha.data > hoje ? "Pendente" : "Atrasado";
+    } else if (Math.abs(linha.diferenca) <= TOLERANCIA) {
+      linha.status = "Conciliado";
+    } else {
+      linha.status = "Divergente";
+    }
+  }
+
+  return linhas;
+}
+
+function resumir(dados, agenda, conciliacao) {
+  const comStatus = status => conciliacao.filter(linha => linha.status === status);
+  const doTipo = tipo => dados.extrato.filter(lancamento => lancamento.tipo === tipo);
+
+  return {
+    "Total vendido": soma(dados.vendas, venda => venda.bruto),
+    "Recebido da maquininha": soma(doTipo("Repasse"), l => l.valor),
+    "Taxas descontadas": soma(agenda, recebivel => recebivel.taxa),
+    "Aluguel da maquininha": -soma(doTipo("Tarifa"), l => l.valor),
+    "A receber": soma(comStatus("Pendente"), linha => linha.previsto),
+    "Atrasado": soma(comStatus("Atrasado"), linha => linha.previsto),
+    "Divergente": soma(comStatus("Divergente"), linha => Math.abs(linha.diferenca))
+  };
+}
+
